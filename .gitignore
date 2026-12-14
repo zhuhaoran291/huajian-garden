@@ -1,5 +1,9 @@
 /sites/
-/android/
+/android/*
+!/android/AndroidManifest.xml
+!/android/*.java
+!/android/build.ps1
+!/android/res/
 /*.apk
 /*.idsig
 /花笺小筑.html

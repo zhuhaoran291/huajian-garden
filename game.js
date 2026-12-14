@@ -50,6 +50,8 @@ const initial = {
 }
 let s=initial, canSave=true
 try { s=JSON.parse(localStorage.getItem(storeKey)) || initial } catch { canSave=false }
+// 新花种只追加到旧图鉴和花篮末尾，保留已经采到的花。
+for (const counts of [s.bag,s.seen]) while (counts.length<flowers.length) counts.push(0)
 const dialog=$('dialog'), content=$('#content'), toast=$('#toast')
 let toastTimer, tipTimer, audio, pickBed=-1, mix=[], wrap=0
 const level=()=>1+Math.floor(s.xp/10)
@@ -91,7 +93,7 @@ function save(message='',xp=0) {
     s.coins+=25
     message+=` · Lv.${level()} 奖励 25 金币`
   }
-  try { localStorage.setItem(storeKey, JSON.stringify(s)) } catch { canSave=false }
+  if (canSave) try { localStorage.setItem(storeKey, JSON.stringify(s)) } catch { canSave=false }
   render()
   if (message) notify(message)
 }
@@ -213,13 +215,14 @@ const back=(action,title)=>button(action,svg('back')+title,'link')
 const recipeName=i=>flowers[i][3].map(id=>flowers[id][0]).join(' + ')
 const names=ids=>ids.map(i=>flowers[i][0]).join('、')
 function profile() {
+  const build=document.documentElement.dataset.build
   panel('花笺小筑',`<div class="intro">${sprite(8)}<b>花园等级 Lv.${level()}　·　${s.xp%10} / 10</b>
     <p>采摘 ${s.picked} 次　交付 ${s.orders} 单　花束 ${s.made} 束</p></div>
     ${row('seeds',sprite(0),'点空地播种，点开花的花丛采摘','每次采得 2 朵。浇水加速 10 秒，离开也会长大，花不会枯萎。')}
     ${row('order',sprite(9),'给小动物送花','用订单和花束赚金币，能扩建花圃、装扮庭院。每升一级另得 25 金币。')}
     ${row('bouquet',sprite(2),'把 3 朵花扎成花束','按配方搭配可获得新花种，所有种子都能反复播种。')}
     ${row('mail',sprite(4),'偶尔看看信箱','有几封信，等花开了再给你。')}
-    <p class="note">${canSave?'进度自动保存在当前浏览器里':'当前浏览器无法保存，关闭后进度会丢失'}</p>`)
+    <p class="note">${canSave?(build?'进度保存在本机 · 花园版本 '+build:'进度自动保存在当前浏览器里'):'当前无法保存，关闭后进度会丢失'}</p>`)
 }
 function seeds(i=emptyBed()) {
   pickBed=i
@@ -465,8 +468,10 @@ for (let i=0;i<36;i++) {
     $('#effects').append(leaf)
   }
 }
-save()
+// 启动新版时先读取并显示已有进度，玩家操作后再写回。
+if (s===initial) save()
+else render()
 $('#launch').remove()
-if (!canSave) notify('浏览器禁止了存档，关闭页面后会丢失进度')
+if (!canSave) notify('当前无法存档，关闭后会丢失进度')
 setInterval(updateBeds,500)
 document.addEventListener('visibilitychange',updateBeds)
