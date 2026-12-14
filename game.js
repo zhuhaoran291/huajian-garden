@@ -397,7 +397,288 @@ function read(i) {
   chime([523,784,880,784,659])
   panel(title,`<article>${flower([0,1,4,7,11,13][i])}${body}<em>♥</em></article>`+back('mail','回信箱'))
 }
+// 花园擂台。按本地日期出牌，同一局重试时可以换思路。
+const spirits=[
+  ['向日葵','日轮','晴光激活时追加 24，否则追加 12','#ffa817'],
+  ['虞美人','流火','叠加灼烧，每回合多打 5 点','#ff8b36'],
+  ['红玫瑰','绯红突袭','追加 10，对手半血以下追加 35','#ff2857'],
+  ['蓝绣球','绣球雨','受击存活时回复 18 点生命','#57dfff'],
+  ['白百合','花瓣盾','抵挡本回合 22 点伤害','#88e787'],
+  ['紫鸢尾','蝶影','每种激活羁绊追加 9 点伤害','#be95ff'],
+  ['星光花','星坠','追加 18 点伤害，无视减伤','#00eee1'],
+  ['粉芍药','春回','本回合每种激活羁绊抵挡 10 点','#ff73ab'],
+  ['薰衣草','安眠香','本回合对手攻击降低 60%','#bd79ff']
+]
+const bonds=[
+  ['晴光','全队伤害 +25% / 55%'],['甘露','每回合回血 6 / 13'],['星辉','每三回合追加 42 / 90 伤害'],
+  ['花火','前两回合伤害 +18 / 40'],['守护','生命 +38 / 80'],['蝶舞','每回合叠加 3 / 7 伤害']
+]
+const blessings=[
+  ['晨曦','晴光人数 +1'],['细雨','甘露人数 +1'],['星愿','星辉人数 +1'],
+  ['蜂蜜罐','生命 +45'],['双生花','每三回合伤害翻倍'],['乘胜追击','对手低于半血时伤害翻倍']
+]
+const rivals=[
+  ['小兔米粒','每三回合打出双倍伤害'],['小熊黄油','前两回合减伤一半'],
+  ['松鼠果果','每回合攻击增加 4 点'],['熊王黄油','半血后狂暴，攻击增加 18 点']
+]
+const today=()=>{
+  const d=new Date()
+  return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000
+}
+const traits=id=>[Math.floor(id/3),id%3+3]
+function counts({team,gifts}) {
+  const n=[0,0,0,0,0,0]
+  for(const [id] of team) for(const k of traits(id)) n[k]++
+  for(const g of gifts) if(g<3) n[g]++
+  return n
+}
+const newRun=seed=>({seed,round:0,team:[[seed%9,1]],gifts:[]})
+const isBoost=r=>r===1||r===4
+function draft({round,seed,team,gifts}) {
+  let x=Math.imul(seed+round*557,2654435761)
+  function draw(ids){
+    x=(Math.imul(x,1664525)+1013904223)>>>0
+    return ids[Math.floor(x/4294967296*ids.length)]
+  }
+  const boost=isBoost(round)
+  const owned=id=>team.some(t=>t[0]===id)
+  const pool=(boost?blessings:spirits).map((_,i)=>i).filter(i=>boost?!gifts.includes(i):!owned(i))
+  const picks=[]
+  if(!boost) {
+    const n=counts({team,gifts})
+    picks.push(team.length===4?draw(team.filter(t=>t[1]<3))[0]:draw(pool.filter(i=>traits(i).some(k=>n[k]))))
+  }
+  while(picks.length<3) picks.push(draw(pool.filter(i=>!picks.includes(i))))
+  const k=draw([0,1,2])
+  return {boost,picks:picks.slice(k).concat(picks.slice(0,k))}
+}
+function recruit(run,id,slot=run.team.length) {
+  if(isBoost(run.round)) run.gifts.push(id)
+  else {
+    const same=run.team.find(t=>t[0]===id)
+    if(same) same[1]++
+    else run.team[slot]=[id,run.round>=5?2:1]
+  }
+}
+const challenger=({round,seed})=>round===7?3:round*(1+seed%2)%3
+const opponent=i=>sprite(i===3?10:9+i)
+const life=run=>100+([0,0,38,80][counts(run)[4]])+(run.gifts.includes(3)?45:0)
+const strength=[13,13,19,23,26,30,34,39], vitality=[90,103,199,283,352,444,550,684]
+function duel(run) {
+  const {round:r,gifts,team}=run, n=counts(run), rival=challenger(run)
+  const bonus=(k,a,b)=>n[k]>=3?b:n[k]===2?a:0
+  const active=n.filter(v=>v>=2).length
+  const power=team.reduce((v,[,lv])=>v+lv*6,4)
+  const max=life(run)
+  const target=vitality[r]
+  const attack=strength[r]
+  const frames=[]
+  let hp=max, enemy=target, burn=0
+  for(let i=1;hp>0&&enemy>0;i++) {
+    const [id,lv]=team[team.length-1-(i-1)%team.length], third=i%3===0
+    const half=enemy<=target/2
+    if(id===1) burn+=5*lv
+    const skill=[n[0]>=2?24:12,0,half?35:10,0,0,active*9,18,0,0][id]*lv
+    const shield=id===4?22*lv:id===7?active*10*lv:0
+    const stars=third?bonus(2,42,90):0
+    let hit=power+skill+burn+stars+bonus(5,3,7)*i+(i<=2?bonus(3,18,40):0)
+    hit*=1+bonus(0,.25,.55)
+    const double=third&&gifts.includes(4), finish=half&&gifts.includes(5)
+    if(double) hit*=2
+    if(finish) hit*=2
+    if(rival===1&&i<=2&&id!==6) hit/=2
+    hit=Math.round(hit)
+    enemy=Math.max(0,enemy-hit)
+    const counter=attack+(rival===0&&third?attack:rival===2?4*(i-1):rival===3&&enemy<target/2?18:0)
+    const loss=enemy===0?0:Math.max(0,counter-shield-(id===8?Math.round(counter*Math.min(1,.6*lv)):0))
+    hp=Math.max(0,hp-loss)
+    const heal=hp&&enemy?Math.min(max-hp,bonus(1,6,13)+(id===3?18*lv:0)):0
+    hp+=heal
+    const triggers=[stars&&'星辉',double&&'双生花',finish&&'乘胜追击',i<=2&&n[3]>=2&&'花火']
+    frames.push({id,hp,enemy,hit,loss,heal,bonus:triggers.filter(Boolean).join(' + ')})
+  }
+  return {frames,win:hp>0}
+}
+const fairy=id=>`<i class="fairy" aria-hidden="true" style="background-position:${id%3*50}% ${Math.floor(id/3)*50}%"></i>`
+const star=lv=>'★'.repeat(lv)
+const skillText=(id,lv)=>spirits[id][2].replace(/\d+/g,v=>id===8?Math.min(100,v*lv):v*lv)
+const isOver=run=>run.lost||run.round===8
+let run, incoming
+function arenaScreen(html) {
+  panel('花园擂台',`<div id="league">${html}</div>`)
+}
+function battlefield() {
+  const r=run.round, boss=challenger(run), hp=life(run)
+  const meter=(who,label,value)=>`<div class="meter"><b>${label}</b><span><i id="${who}"></i><strong>${value}</strong></span></div>`
+  return `<div class="meadow ${boss===3?'finale':''}">
+    <div class="versus">${meter('ours','小猫队',hp)}<b>第 ${r+1} / 8 波</b>${meter('theirs',rivals[boss][0],vitality[r])}</div>
+    <div id="ally">${sprite(8)}</div>
+    <div id="rival">${boss===3?'<b>首领</b>':''}${opponent(boss)}</div>
+    <div class="party">${run.team.map(([id])=>`<div id="actor${id}">${fairy(id)}</div>`).join('')}</div>
+    <div id="cast" role="status">对手攻击 ${strength[r]} · ${rivals[boss][1]}</div>
+  </div>`
+}
+function roster() {
+  const n=counts(run)
+  const units=run.team.map(([id,lv])=>`<span>${spirits[id][0]} <b>${star(lv)}</b></span>`)
+  const links=bonds.map(([name],k)=>n[k]?`<span class="bond b${k} ${n[k]>=2?'lit':''}">${name} ${n[k]}</span>`:'')
+  return `<div class="roster">${units.join('')}</div>
+    <div class="links">${links.join('')}</div>
+    <details><summary>羁绊 2 / 3 人生效 · ${run.gifts.map(i=>blessings[i][0]).join('、')||'查看技能'}</summary>
+    ${bonds.map(([name,text],i)=>`<div class="${n[i]>=2?'fine':''}"><b>${name}</b>　${text}</div>`).join('')}
+    <hr>每波满血开战。小猫攻击 4，每颗星加 6 攻击。小花仙从右往左轮流放技能，同名升星不加羁绊人数。
+    ${run.team.map(([id,lv])=>`<div><b>${spirits[id][0]} · ${spirits[id][1]}</b>　${skillText(id,lv)}</div>`).join('')}
+    ${run.gifts.map(id=>`<div><b>${blessings[id][0]}</b>　${blessings[id][1]}</div>`).join('')}</details>`
+}
+function pickCard(id) {
+  const same=run.team.find(t=>t[0]===id)
+  const lv=same?same[1]+1:run.round>=5?2:1
+  const [name,skill]=spirits[id], n=counts(run)
+  const tags=traits(id).map(i=>{
+    const count=n[i]+(same?0:1)
+    return `<span class="b${i} ${count>=2?'lit':''}">${bonds[i][0]}${run.team.length<4?' '+count:''}</span>`
+  })
+  return button('sign '+id,`${fairy(id)}<b>${name}</b><strong>${same?'升至 ':''}${star(lv)}</strong>
+    <span class="tags">${tags.join('')}</span><b>${skill}</b><small>${skillText(id,lv)}</small>`,'pick')
+}
+function lineup() {
+  const {boost,picks}=draft(run)
+  const title=boost?'选择一项强化':run.team.length===4?'升星或换一位精灵':'招募一位小花仙'
+  const cards=picks.map(i=>boost?button('sign '+i,`${[flower(2),flower(3),flower(11),sprite(10),sprite(2),sprite(11)][i]}<b>${blessings[i][0]}</b><small>${blessings[i][1]}</small>`,'pick'):pickCard(i))
+  arenaScreen(battlefield()+roster()+`<div class="pickTitle">${title}</div><div class="draft">${cards.join('')}</div>
+    <div class="caption">${run.last||'三选一，自动开战 · 不消耗花园资源'}</div>`)
+}
+function sign(id) {
+  if(!isBoost(run.round)&&run.team.length===4&&!run.team.some(t=>t[0]===id)) {
+    incoming=id
+    const options=run.team.map(([old,lv],i)=>{
+      const team=run.team.slice()
+      team[i]=[id,2]
+      const n=counts({...run,team})
+      const after=bonds.flatMap(([name],k)=>n[k]>=2?[name+n[k]]:[])
+      return row('swapIn '+i,fairy(old),'换下'+spirits[old][0]+' '+star(lv),'换后 · '+(after.join(' ')||'无羁绊'))
+    })
+    arenaScreen(`<div class="entry">${fairy(id)}${spirits[id][0]} ★★ 要换下谁？</div>`+options.join('')+button('lineup','重新选牌','link'))
+  } else startFight(id)
+}
+function results() {
+  const won=!run.lost
+  arenaScreen(`<div class="podium">${won?sprite(8):opponent(challenger(run))}<h2>${won?'擂台冠军':'止步第 '+(run.round+1)+' 波'}</h2>
+    ${run.last}<small>${run.peak||''}</small></div><div class="finalTeam">${run.team.map(([id])=>fairy(id)).join('')}</div>`+roster()+
+    button('rematch','原局再战')+button('shuffle','换一批精灵','link')+'<div class="caption">每日首胜 +60 金币 · 明天换新阵容</div>')
+}
+$('#arena').onclick=()=>{
+  run=s.arena
+  if(!run||isOver(run)&&run.day!==today()) run=newRun(today())
+  if(isOver(run)) results()
+  else lineup()
+}
+function startFight(id,slot) {
+  recruit(run,id,slot)
+  const {frames,win}=duel(run), r=run.round, boss=challenger(run)
+  const reward=win&&r===7&&s.arenaWin!==today()
+  if(reward) { s.arenaWin=today(); s.coins+=60 }
+  const last=win?`战胜${rivals[boss][0]} · 剩余生命 ${frames[frames.length-1].hp}${reward?' · +60 金币':''}`
+    :`${rivals[boss][0]}还剩 ${frames[frames.length-1].enemy} 生命 · ${rivals[boss][1]}`
+  // 先保存结算，关掉弹窗或切到后台后也不会丢掉这一波。
+  const best=frames.reduce((a,b)=>a.hit>b.hit?a:b)
+  const peak=`最高一击 · ${spirits[best.id][1]}${best.bonus?' + '+best.bonus:''} · ${best.hit} 伤害`
+  s.arena={...run,day:today(),round:r+Number(win),lost:!win,last,peak}
+  save()
+  arenaScreen(battlefield()+roster()+'<div id="playby" aria-live="polite">精灵集结中…</div>'+button('advance','跳过动画','link'))
+  animateFight(frames)
+}
+function advance() {
+  run=s.arena
+  if(isOver(run)) results()
+  else lineup()
+}
+async function animateFight(frames) {
+  const field=$('.meadow'), ally=$('#ally'), foe=$('#rival'), max=life(run), target=vitality[run.round]
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  const live=()=>dialog.open&&field.isConnected
+  function number(el,text,color) {
+    const b=document.createElement('strong')
+    b.textContent=text
+    b.style.color=color
+    el.append(b)
+    setTimeout(()=>b.remove(),900)
+  }
+  function bar(sel,hp,full) {
+    $(sel).style.width=hp/full*100+'%'
+    $(sel).nextElementSibling.textContent=hp
+  }
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    await wait(750)
+    if(live()) advance()
+    return
+  }
+  await wait(360)
+  for(const [i,f] of frames.entries()) {
+    if(!live()) return
+    const {id,hp,enemy,hit,loss,heal,bonus}=f
+    const [name,skill,,color]=spirits[id], actor=$('#actor'+id)
+    const dx=foe.offsetLeft+foe.offsetWidth/2-actor.offsetLeft-actor.parentElement.offsetLeft-actor.offsetWidth/2
+    const cast=$('#cast')
+    cast.textContent=name+' · '+skill+(bonus?' ✦ '+bonus:'')
+    cast.style.color=color
+    const move=['translateY(-28px) rotate(18deg)','rotate(360deg)',`translate(${dx-24}px,-10px) rotate(25deg)`,'translateY(-16px) scale(1.35)','scale(1.55)','translate(24px,-25px) rotate(-22deg)','translateY(-38px)','translateY(-20px) rotate(30deg)','rotate(-25deg) scale(1.3)'][id]
+    actor.style.zIndex=3
+    actor.firstElementChild.animate({transform:['none',move,'none']},650).onfinish=()=>actor.style.zIndex=''
+    ally.animate({transform:['none','translateX(15px)','none']},450)
+    const guard=[3,4,7].includes(id)
+    const center=guard?ally:foe
+    const ring=document.createElement('span')
+    ring.className='aura'
+    ring.style.color=color
+    center.append(ring)
+    ring.animate({transform:['scale(.3)','scale(1.3)','scale(1.55)'],opacity:[0,1,0]},{duration:520,delay:120}).onfinish=()=>ring.remove()
+    for(let k=0;k<9;k++) {
+      const p=document.createElement('i'), a=k*2*Math.PI/9
+      p.className='spell'
+      p.textContent='✹✦❀♦✧❧★✿☾'[id]
+      p.ariaHidden='true'
+      p.style.color=color
+      actor.append(p)
+      const x=guard?ally.offsetLeft+ally.offsetWidth/2-actor.parentElement.offsetLeft-actor.offsetLeft-actor.offsetWidth/2:dx
+      const y=center.offsetTop+center.offsetHeight/2-actor.parentElement.offsetTop-actor.offsetTop-actor.offsetHeight/2
+      const from=id===6?dx+55:id===3?x+Math.cos(a)*64:0
+      const startY=id===6||id===3?-95:-12
+      const spread=guard?30:8
+      p.animate({transform:[`translate(${from}px,${startY}px) scale(.3)`,`translate(${x+Math.cos(a)*spread}px,${y+Math.sin(a)*spread}px)`,`translate(${x+Math.cos(a)*47}px,${y+Math.sin(a)*47}px) rotate(80deg)`],opacity:[.9,1,0]},{duration:680,delay:k*15}).onfinish=()=>p.remove()
+    }
+    await wait(365)
+    if(!live()) return
+    bar('#theirs',enemy,target)
+    number(foe,'−'+hit,'#ffdf68')
+    foe.animate({transform:['none','translateX(9px) rotate(10deg)','none'],filter:['none','brightness(2)','none']},260)
+    $('#playby').textContent=`第 ${i+1} 回合 · 造成 ${hit} 伤害`
+    chime([523+id*28,784+id*18])
+    await wait(280)
+    if(!live()) return
+    if(enemy) {
+      const lunge=['translate(-65%,-35%)','translateX(-65%) scale(1.15)','translateX(-80%) rotate(-23deg)','translateX(-95%) scale(1.25)']
+      foe.animate({transform:['none',lunge[challenger(run)],'none']},330)
+      if(loss) ally.animate({transform:['none','translateX(-8px) rotate(-15deg)','none']},{duration:230,delay:110})
+      bar('#ours',hp,max)
+      number(ally,loss?'−'+loss:'格挡','#ffc2b1')
+      if(heal) number(actor,'+'+heal,'#a2ff80')
+      $('#playby').textContent+=` · 承伤 ${loss}${heal?' · 回复 '+heal:''}`
+    }
+    if(!hp||!enemy) {
+      cast.textContent=enemy?'惜败 · 调整阵容再战':'胜利 · 剩余生命 '+hp
+      cast.style.color='white'
+      chime(enemy?[470,330]:[659,784,988,1318])
+    }
+    await wait(!hp||!enemy?1120:460)
+  }
+  if(live()) advance()
+}
+
 const actions={
+  sign,lineup,advance,swapIn:i=>startFight(incoming,i),
+  rematch:()=>{run=newRun(run.seed);lineup()},
+  shuffle:()=>{run=newRun(Math.floor(Math.random()*1000000));lineup()},
   close:()=>dialog.close(),seeds,sow,buybed,info,plant,book,order,deliver,findFlower,mail,read,
   bouquet,recipes,recipe,tie,gallery,style:styleGarden,choose,equip,
   add:i=>{ if (mix.length<3 && s.bag[i]>mix.filter(id=>id===i).length) mix.push(i); bouquet() },

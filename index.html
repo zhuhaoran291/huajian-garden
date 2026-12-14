@@ -31,6 +31,7 @@
       <button id="sound" class="plaque"></button>
     </header>
     <button id="order" class="plaque"></button>
+    <button id="arena"><i class="fairy"></i>花园擂台</button>
     <button id="mail" class="tool" aria-label="信箱"><i class="item envelope"></i><span>信箱</span></button>
     <button id="kitten" aria-label="和小猫说话"><span id="tip"></span></button>
     <button id="water" class="tool" aria-label="一键浇水"><i class="item can"></i><span>浇水</span></button>
@@ -45,6 +46,9 @@
     </div>
   </dialog>
   <div id="toast" role="status"></div>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <filter id="clearEdges"><feComponentTransfer><feFuncA type="linear" slope="1.8" intercept="-.8"/></feComponentTransfer></filter>
+  </svg>
   <script src="game.js"></script>
 </body>
 </html>

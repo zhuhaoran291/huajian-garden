@@ -210,6 +210,83 @@ article em { display:block; text-align:center; color:var(--rose); font-style:nor
 @supports not (aspect-ratio:1) {
   .plant::after,.item::after,#kitten::after,.bunch::before,.scenery::after { content:""; display:block; padding-top:100% }
 }
+.fairy { display:inline-block; width:1em; aspect-ratio:1; background:url(assets/fairies.webp) 0 0/300% 300%; flex:none; pointer-events:none; filter:url(#clearEdges); mask-image:radial-gradient(ellipse 55% 62%,black 74%,transparent 99%) }
+#arena { position:absolute; top:calc(max(var(--top) + 81px,12%) + 107px); left:var(--edge); background:linear-gradient(#558974,#246255); color:#fff8d8; box-shadow:0 2px 0 #653a1c,0 3px 6px #46271755,inset 0 0 0 1px #fff4b654; text-shadow:0 1px #124; border:2px solid #ffdd86; border-radius:19px; padding:7px 8px 7px 33px; font-size:13px; z-index:2 }
+#arena i { position:absolute; width:43px; bottom:-2px; left:-7px }
+dialog:has(#league) { width:min(97%,450px) }
+.paper:has(#league) { max-height:96dvh; padding:3px 4px 6px }
+.paper:has(#league) .heading { min-height:45px; border:0; margin:0 14px }
+#league { text-align:center; font-size:13px }
+.meadow { position:relative; height:clamp(158px,26dvh,240px); overflow:hidden; border-radius:18px; isolation:isolate; background:linear-gradient(#13313aa3,transparent 52%,#5471273d),url(assets/garden.webp) center 64%/cover; box-shadow:inset 0 0 0 2px #91572855 }
+.meadow.finale { background-image:linear-gradient(#180948b3,#15132b40),url(assets/night.webp); background-position:center 20% }
+#league:has(#playby) .meadow { height:clamp(182px,34dvh,284px) }
+#league:has(#playby) .party>div { width:min(42%,10dvh) }
+.aura { position:absolute; width:100%; aspect-ratio:1; border-radius:50%; border:2px solid; opacity:0; box-shadow:0 0 14px 3px,inset 0 0 21px 3px }
+.versus,.roster,.links,.tags,.entry,.finalTeam { display:flex; align-items:center; justify-content:center }
+.versus { padding:8px 10px; gap:8px; color:white; font-size:12px; text-shadow:0 1px 3px #25142c }
+.versus>b { background:#462b23c7; border-radius:18px; padding:3px 6px; color:#fff5b6 }
+.meter { flex:1; text-align:left }
+.meter:last-child { text-align:right }
+.meter span { position:relative; display:block; border:1px solid #ffffe1; height:15px; background:#33271edb; border-radius:10px; overflow:hidden; text-align:center; line-height:13px }
+.meter i { display:block; width:100%; height:100%; background:linear-gradient(#bceb5b,#43972e); transition:width .25s }
+.meter strong { position:absolute; inset:0; font:800 11px/13px system-ui }
+#theirs { background:linear-gradient(#ffb171,#dc4543) }
+#ally,#rival,.party>div { position:absolute; display:grid; place-items:center; filter:drop-shadow(1px 3px 1px #58271066) }
+#ally { left:3%; bottom:29%; width:min(20%,8dvh) }
+#rival { right:4%; bottom:22%; width:min(28%,12dvh) }
+.finale #rival { width:min(32%,13dvh) }
+#rival>b { background:#9f2844; color:#ffe581; border:1px solid; line-height:1.4; padding:0 10px; border-radius:12px; margin-bottom:-6px }
+#ally i,#rival i,.party .fairy { display:block; width:100% }
+.party { position:absolute; left:14%; bottom:16%; width:43%; height:56%; display:flex; align-items:flex-end; justify-content:center }
+.party>div { position:relative; flex:none; width:min(40%,8.5dvh); margin:0 -3% }
+.party>div:nth-child(even) { bottom:34%; margin:0 -11%; z-index:-1 }
+.party .fairy { animation:hovering 2.5s ease-in-out infinite }
+@keyframes hovering { 50% { transform:translateY(-5px) } }
+.spell,.meadow div>strong { position:absolute; font:bold 23px/1 system-ui; font-style:normal; text-shadow:0 0 4px #fff,0 0 12px currentColor; z-index:6 }
+.meadow div>strong { white-space:nowrap; left:50%; top:8%; -webkit-text-stroke:1px #5a1c2d; font-weight:1000; paint-order:stroke fill; text-shadow:1px 2px 2px #5a1c2d,-1px -1px 1px #492336; animation:float .9s both }
+#cast { position:absolute; inset:auto 0 0; background:#281827d9; color:#fff8d8; line-height:27px; font-size:12px; font-weight:700 }
+.roster,.links { gap:5px; flex-wrap:wrap; margin:7px 0 }
+.roster { font-size:12px; justify-content:space-evenly; font-weight:700 }
+.roster b,.pick strong { color:#b96710; letter-spacing:-1px }
+.links span,.tags span { padding:2px 5px; border-radius:6px; font-size:11px; font-weight:700; color:#785b43; background:#eddfc4 }
+.b0 { --tag:#c76a0f }.b1 { --tag:#277e99 }.b2 { --tag:#7352ae }.b3 { --tag:#bd4845 }.b4 { --tag:#428354 }.b5 { --tag:#ad5581 }
+#league .lit { background:var(--tag); color:white }
+#league details { font-size:12px; color:#8a5933; text-align:left; line-height:1.8; padding:0 8px }
+#league summary { text-align:center; cursor:pointer }
+.pickTitle,.entry { font-size:16px; font-weight:700; margin:8px 0; color:#824028 }
+.draft { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+.pick { min-width:0; background:linear-gradient(#fff2c9,#fffaf0 49%); border:1px solid #d8aa73; box-shadow:0 2px #cf975c; border-radius:15px; padding:4px 2px 8px; display:flex; flex-direction:column; align-items:center; font-size:14px }
+.pick>i { width:min(94%,12dvh); margin-bottom:3px; transition:transform .25s }
+.pick:hover>i { transform:translateY(-3px) scale(1.04) }
+.tags { gap:2px; flex-wrap:wrap; margin:3px 0 5px }
+.tags span { padding:2px 3px }
+.pick small { color:#7f5736; font-weight:500; font-size:12px; margin:3px; line-height:1.45 }
+.caption,#playby { margin:10px 0 0; color:#835028; font-size:12px }
+#league .row small { word-break:keep-all }
+#playby { min-height:36px; font-weight:700; border-top:1px dashed #e8c995; padding-top:10px }
+.podium { padding:8px 0 14px; background:radial-gradient(ellipse,#ffe5a3,transparent 70%) }
+.podium .item { width:92px }
+.podium h2 { margin:0 0 5px }
+.podium small { display:block; font-size:12px; margin:8px 0 0; color:#99491e }
+.finalTeam i,.entry i { width:22% }
+@media(max-height:720px),(max-width:360px) {
+  #arena { top:calc(var(--top) + 149px); font-size:12px; padding:6px 6px 6px 27px }
+  #arena i { width:35px }
+  .pick>i { width:min(88%,10dvh) }
+  .pick { font-size:13px }
+  .tags span { font-size:10px; padding:2px }
+  .pickTitle,.links,.roster { margin:4px 0 }
+}
+@media(max-height:625px) {
+  .pick>i { width:8.5dvh }
+  .pick small { font-size:11px }
+  .links { gap:3px }
+  .links span { padding:2px 3px }
+}
+@media(max-height:805px) {
+  #arena { left:50%; top:calc(var(--top) + 75px); translate:-50% 0 }
+}
+@media(min-aspect-ratio:6/5) { #arena { left:3.5%; top:calc(21% + 106px); translate:none } }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none!important; transition:none!important }
   .particle,.petal { display:none }
