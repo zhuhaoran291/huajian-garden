@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#bce2fc">
+  <title>花笺小筑</title>
+  <link rel="icon" href="assets/kitty.webp">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <main id="garden" aria-label="花笺小筑">
+    <div class="scene"></div>
+    <section id="launch" class="plaque">
+      <i class="plant"></i><i class="plant"></i><i class="plant"></i>
+      <h1>花笺小筑</h1>
+      <strong>游戏还没有启动</strong>
+      <p>请先把文件保存到手机。如果收到的是压缩包，先解压。</p>
+      <p>在「文件管理」里找到 <b>花笺小筑.html</b>，选择「打开方式」，用浏览器打开。</p>
+      <p>如果一直停在这里，请换用支持 JavaScript 的浏览器。</p>
+    </section>
+    <div id="sky"></div>
+    <button id="ornament" hidden aria-label="庭院摆件"></button>
+    <header>
+      <button id="profile" class="plaque" aria-label="花笺小筑 · 玩法和等级">
+        <span class="portrait"><i class="item cat"></i><b id="level"></b></span>
+        <strong>花笺小筑</strong>
+        <span class="track"><i id="xp"></i></span>
+      </button>
+      <button id="coins" class="plaque" aria-label="金币与收益"><i class="item coin"></i><b></b></button>
+      <button id="sound" class="plaque"></button>
+    </header>
+    <button id="order" class="plaque"></button>
+    <button id="mail" class="tool" aria-label="信箱"><i class="item envelope"></i><span>信箱</span></button>
+    <button id="kitten" aria-label="和小猫说话"><span id="tip"></span></button>
+    <button id="water" class="tool" aria-label="一键浇水"><i class="item can"></i><span>浇水</span></button>
+    <section id="beds" aria-label="花圃"></section>
+    <nav class="plaque" aria-label="花园工具"></nav>
+    <div id="effects" aria-hidden="true"></div>
+  </main>
+  <dialog aria-labelledby="title">
+    <div class="paper">
+      <div class="heading"><h1 id="title"></h1><button id="close" aria-label="关闭"></button></div>
+      <div id="content"></div>
+    </div>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <script src="game.js"></script>
+</body>
+</html>

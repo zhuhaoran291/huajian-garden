@@ -1,0 +1,13 @@
+/sites/
+/android/
+/*.apk
+/*.idsig
+/花笺小筑.html
+/手机扫码.pyw
+*.p12
+*.jks
+*.dpapi
+*.pem
+*.key
+.env*
+__pycache__/
